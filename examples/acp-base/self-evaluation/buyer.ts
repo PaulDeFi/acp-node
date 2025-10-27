@@ -1,11 +1,13 @@
 import AcpClient, {
-    AcpContractClient,
+    AcpContractClientV2,
     AcpJobPhases,
     AcpJob,
+    AcpMemo,
     AcpAgentSort,
     AcpGraduationStatus,
-    AcpOnlineStatus
+    AcpOnlineStatus,
 } from "@virtuals-protocol/acp-node";
+import AcpJobOffering from "../../../src/acpJobOffering";
 import {
     BUYER_AGENT_WALLET_ADDRESS,
     WHITELISTED_WALLET_PRIVATE_KEY,
@@ -14,55 +16,58 @@ import {
 
 async function buyer() {
     const acpClient = new AcpClient({
-        acpContractClient: await AcpContractClient.build(
+        acpContractClient: await AcpContractClientV2.build(
             WHITELISTED_WALLET_PRIVATE_KEY,
             BUYER_ENTITY_ID,
             BUYER_AGENT_WALLET_ADDRESS
         ),
-        onNewTask: async (job: AcpJob) => {
+        onNewTask: async (job: AcpJob, memoToSign?: AcpMemo) => {
             if (
                 job.phase === AcpJobPhases.NEGOTIATION &&
-                job.memos.find((m) => m.nextPhase === AcpJobPhases.TRANSACTION)
+                memoToSign?.nextPhase === AcpJobPhases.TRANSACTION
             ) {
-                console.log("Paying job", job);
-                await job.pay(job.price);
+                console.log(`Paying for job ${job.id}`);
+                await job.payAndAcceptRequirement();
                 console.log(`Job ${job.id} paid`);
+            } else if (
+                job.phase === AcpJobPhases.TRANSACTION &&
+                memoToSign?.nextPhase === AcpJobPhases.REJECTED
+            ) {
+                console.log(`Signing job ${job.id} rejection memo, rejection reason: ${memoToSign?.content}`);
+                await memoToSign?.sign(true, "Accepts job rejection")
+                console.log(`Job ${job.id} rejection memo signed`);
             } else if (job.phase === AcpJobPhases.COMPLETED) {
-                console.log(`Job ${job.id} completed`);
+                console.log(`Job ${job.id} completed, received deliverable:`, job.deliverable);
             } else if (job.phase === AcpJobPhases.REJECTED) {
-                console.log(`Job ${job.id} rejected`);
+                console.log(`Job ${job.id} rejected by seller`);
             }
-        },
-        onEvaluate: async (job: AcpJob) => {
-            console.log("Evaluation function called", job);
-            await job.evaluate(true, "Self-evaluated and approved");
-            console.log(`Job ${job.id} evaluated`);
-        },
+        }
     });
 
-    // Browse available agents based on a keyword and cluster name
-    const relevantAgents = await acpClient.browseAgents(
-        "alpha generating agnt",
-        {
-            cluster: "<your-cluster-name>",
-            sort_by: [AcpAgentSort.SUCCESSFUL_JOB_COUNT],
-            top_k: 5,
-            graduationStatus: AcpGraduationStatus.ALL,
-            onlineStatus: AcpOnlineStatus.ALL,
-        }
+    // Get your ZyFAI agent directly
+    const agent = await acpClient.getAgent("0x55A9a0bd90847cE0417475c9f5c98dfEEdAF9652");
+    console.log("Agent:", agent);
+    
+    // Get the Rebalancing service info
+    const serviceInfo = agent?.jobs[0];
+    console.log("Service info:", serviceInfo);
+
+    // Create your custom job offering with the local class
+    const chosenJobOffering = new AcpJobOffering(
+        acpClient as any, // Force cast to bypass type conflicts
+        "0x55A9a0bd90847cE0417475c9f5c98dfEEdAF9652", // provider address
+        serviceInfo?.name || "Portfolio Analysis",
+        serviceInfo?.price || 0.01,
+        undefined // no requirement schema since your service has no requirements
     );
-
-    // Pick one of the agents based on your criteria (in this example we just pick the first one)
-    const chosenAgent = relevantAgents[0];
-    // Pick one of the service offerings based on your criteria (in this example we just pick the first one)
-    const chosenJobOffering = chosenAgent.offerings[0];
-
+    
+    console.log("Created job offering:", chosenJobOffering);
+    
+    // Use your custom job offering to initiate the job
     const jobId = await chosenJobOffering.initiateJob(
-        // <your_schema_field> can be found in your ACP Visualiser's "Edit Service" pop-up.
-        // Reference: (./images/specify-requirement-toggle-switch.png)
-        { "<your_schema_field>": "Help me to generate a flower meme." },
-        BUYER_AGENT_WALLET_ADDRESS,// Use default evaluator address
-        new Date(Date.now() + 1000 * 60 * 60 * 24) // expiredAt as last parameter
+        {}, // service requirements (empty since your service has no requirements)
+        BUYER_AGENT_WALLET_ADDRESS, // evaluator address
+        new Date(Date.now() + 1000 * 60 * 60 * 24) // expiry date
     );
 
     console.log(`Job ${jobId} initiated`);

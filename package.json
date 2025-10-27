@@ -6,7 +6,10 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "tsup": "tsup src/index.ts --dts --format cjs,esm --out-dir dist"
+    "tsup": "tsup src/index.ts --dts --format cjs,esm --out-dir dist",
+    "buyer": "ts-node examples/acp-base/self-evaluation/buyer.ts",
+    "buyer2": "ts-node examples/acp-base/self-evaluation/buyer2.ts",
+    "seller": "ts-node examples/acp-base/self-evaluation/seller.ts"
   },
   "author": "",
   "license": "ISC",
@@ -18,8 +21,12 @@
     "@aa-sdk/core": "^4.30.0",
     "@account-kit/infra": "^4.30.0",
     "@account-kit/smart-contracts": "^4.30.0",
+    "@types/node": "^24.5.2",
+    "@virtuals-protocol/acp-node": "0.3.0-beta.5",
     "ajv": "^8.17.1",
+    "dotenv": "^17.2.2",
     "socket.io-client": "^4.8.1",
+    "ts-node": "^10.9.2",
     "tsup": "^8.5.0",
     "viem": "^2.28.2"
   },
