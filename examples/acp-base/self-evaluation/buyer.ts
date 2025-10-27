@@ -41,31 +41,46 @@ async function buyer() {
             } else if (job.phase === AcpJobPhases.REJECTED) {
                 console.log(`Job ${job.id} rejected by seller`);
             }
+        },
+        onEvaluate: async (job: AcpJob) => {
+            // Self-evaluate job completion
+            await job.evaluate(true, "Perfect job delivered");
+            console.log(`Job ${job.id} evaluated`);
         }
     });
 
     // Get your ZyFAI agent directly
-    const agent = await acpClient.getAgent("0x55A9a0bd90847cE0417475c9f5c98dfEEdAF9652");
+    const agent = await acpClient.getAgent("0x5C134c54dDB10E11F405799B10723308ccA4c470");
     console.log("Agent:", agent);
     
     // Get the Rebalancing service info
     const serviceInfo = agent?.jobs[0];
     console.log("Service info:", serviceInfo);
 
+    const requirementSchema = {
+        type: "object",
+        properties: {
+            chainId: {
+                type: "number"
+            }
+        },
+        required: ["chainId"]
+    }
+
     // Create your custom job offering with the local class
     const chosenJobOffering = new AcpJobOffering(
         acpClient as any, // Force cast to bypass type conflicts
-        "0x55A9a0bd90847cE0417475c9f5c98dfEEdAF9652", // provider address
-        serviceInfo?.name || "Portfolio Analysis",
+        "0x5C134c54dDB10E11F405799B10723308ccA4c470", // provider address
+        serviceInfo?.name || "stable_yield",
         serviceInfo?.price || 0.01,
-        undefined // no requirement schema since your service has no requirements
+        requirementSchema // requirement schema for the job
     );
     
     console.log("Created job offering:", chosenJobOffering);
     
     // Use your custom job offering to initiate the job
     const jobId = await chosenJobOffering.initiateJob(
-        {}, // service requirements (empty since your service has no requirements)
+        { chainId: 8453 }, // service requirements with chainId for Base network
         BUYER_AGENT_WALLET_ADDRESS, // evaluator address
         new Date(Date.now() + 1000 * 60 * 60 * 24) // expiry date
     );
