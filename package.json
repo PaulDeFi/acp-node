@@ -8,9 +8,9 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "tsup": "tsup src/index.ts --dts --format cjs,esm --out-dir dist",
     "buyer": "ts-node examples/acp-base/self-evaluation/buyer.ts",
-    "buyer2": "ts-node examples/acp-base/self-evaluation/buyer2.ts",
     "seller": "ts-node examples/acp-base/self-evaluation/seller-bios.ts",
-    "seller2": "ts-node examples/acp-base/self-evaluation/seller-real.ts"
+    "seller2": "ts-node examples/acp-base/self-evaluation/seller-real.ts",
+    "evaluator": "ts-node examples/acp-base/self-evaluation/evaluator.ts"
   },
   "author": "",
   "license": "ISC",

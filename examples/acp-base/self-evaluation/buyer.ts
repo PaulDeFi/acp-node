@@ -12,6 +12,7 @@ import {
     BUYER_AGENT_WALLET_ADDRESS,
     WHITELISTED_WALLET_PRIVATE_KEY,
     BUYER_ENTITY_ID,
+    EVALUATOR_AGENT_WALLET_ADDRESS,
 } from "./env";
 
 async function buyer() {
@@ -42,16 +43,13 @@ async function buyer() {
                 console.log(`Job ${job.id} rejected by seller`);
             }
         },
-        onEvaluate: async (job: AcpJob) => {
-            // Self-evaluate job completion
-            await job.evaluate(true, "Perfect job delivered");
-            console.log(`Job ${job.id} evaluated`);
-        }
+        // Pas d'onEvaluate ici car nous utilisons un évaluateur externe
+        // L'évaluation sera gérée par le fichier evaluator.ts séparé
     });
 
     // Get your ZyFAI agent directly
     const agent = await acpClient.getAgent("0x5C134c54dDB10E11F405799B10723308ccA4c470");
-    console.log("Agent:", agent);
+    console.log("Agent Object:", agent);
     
     // Get the Rebalancing service info
     const serviceInfo = agent?.jobs[0];
@@ -80,8 +78,8 @@ async function buyer() {
     
     // Use your custom job offering to initiate the job
     const jobId = await chosenJobOffering.initiateJob(
-        { chainId: 8453 }, // service requirements with chainId for Base network
-        BUYER_AGENT_WALLET_ADDRESS, // evaluator address
+        { chainId: 42161 }, // service requirements with chainId for Arbitrum network
+        EVALUATOR_AGENT_WALLET_ADDRESS, // evaluator address (évaluateur externe)
         new Date(Date.now() + 1000 * 60 * 60 * 24) // expiry date
     );
 
